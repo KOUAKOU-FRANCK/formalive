@@ -1,0 +1,389 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["relationJoins"]
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model activite_choix {
+  id                 String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  question_id        String             @db.Uuid
+  ordre              Int
+  libelle            String             @db.VarChar(255)
+  est_correct        Boolean            @default(false)
+  activite_questions activite_questions @relation(fields: [question_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  reponses           reponses[]
+
+  @@unique([question_id, ordre])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model activite_questions {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  activite_id    String           @db.Uuid
+  ordre          Int
+  enonce         String
+  activite_choix activite_choix[]
+  activites      activites        @relation(fields: [activite_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  reponses       reponses[]
+
+  @@unique([activite_id, ordre])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model activites {
+  id                  String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  formateur_id        String                @db.Uuid
+  formation_id        String?               @db.Uuid
+  type                type_activite
+  titre               String                @db.VarChar(255)
+  duree_secondes      Int?
+  diapo_suggeree_id   String?               @db.Uuid
+  resultats_anonymes  Boolean               @default(true)
+  cree_le             DateTime              @default(now()) @db.Timestamptz(6)
+  maj_le              DateTime              @default(now()) @db.Timestamptz(6)
+  activite_questions  activite_questions[]
+  diapos              diapos?               @relation(fields: [diapo_suggeree_id], references: [id], onUpdate: NoAction)
+  utilisateurs        utilisateurs          @relation(fields: [formateur_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  formations          formations?           @relation(fields: [formation_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  lancements_activite lancements_activite[]
+
+  @@index([formateur_id], map: "ix_activites_formateur")
+  @@index([formation_id], map: "ix_activites_formation")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model diapos {
+  id                    String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  formation_id          String                @db.Uuid
+  module_id             String?               @db.Uuid
+  support_id            String?               @db.Uuid
+  ordre                 Int
+  type                  type_diapo            @default(importee)
+  numero_page_source    Int?
+  image_url             String?
+  titre                 String?               @db.VarChar(255)
+  contenu               String?
+  notes_presentateur    String?
+  notes_formateur       String?
+  mesurer_comprehension Boolean               @default(true)
+  mise_en_page          Json?                 @db.JsonB
+  cree_le               DateTime              @default(now()) @db.Timestamptz(6)
+  maj_le                DateTime              @default(now()) @db.Timestamptz(6)
+  activites             activites[]
+  formations            formations            @relation(fields: [formation_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  modules               modules?              @relation(fields: [module_id], references: [id], onUpdate: NoAction)
+  supports              supports?             @relation(fields: [support_id], references: [id], onUpdate: NoAction)
+  lancements_activite   lancements_activite[]
+  meteo_comprehension   meteo_comprehension[]
+  notes_participant     notes_participant[]
+  sessions              sessions[]
+
+  @@unique([formation_id, ordre])
+  @@index([module_id], map: "ix_diapos_module")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model formations {
+  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  formateur_id     String           @db.Uuid
+  titre            String           @db.VarChar(200)
+  description      String?
+  objectifs        String?
+  public_vise      String?          @db.VarChar(200)
+  duree_minutes    Int?
+  statut           statut_formation @default(brouillon)
+  source_id        String?          @db.Uuid
+  cree_le          DateTime         @default(now()) @db.Timestamptz(6)
+  maj_le           DateTime         @default(now()) @db.Timestamptz(6)
+  activites        activites[]
+  diapos           diapos[]
+  utilisateurs     utilisateurs     @relation(fields: [formateur_id], references: [id], onUpdate: NoAction)
+  formations       formations?      @relation("formationsToformations", fields: [source_id], references: [id], onUpdate: NoAction)
+  other_formations formations[]     @relation("formationsToformations")
+  modules          modules[]
+  sessions         sessions[]
+  supports         supports[]
+
+  @@index([formateur_id, statut], map: "ix_formations_formateur")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model lancements_activite {
+  id                 String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  session_id         String     @db.Uuid
+  activite_id        String     @db.Uuid
+  diapo_id           String?    @db.Uuid
+  lance_le           DateTime   @default(now()) @db.Timestamptz(6)
+  termine_le         DateTime?  @db.Timestamptz(6)
+  resultats_affiches Boolean    @default(false)
+  activites          activites  @relation(fields: [activite_id], references: [id], onUpdate: NoAction)
+  diapos             diapos?    @relation(fields: [diapo_id], references: [id], onUpdate: NoAction)
+  sessions           sessions   @relation(fields: [session_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  reponses           reponses[]
+
+  @@index([session_id, lance_le(sort: Desc)], map: "ix_lancements_session")
+}
+
+model meteo_comprehension {
+  session_id     String               @db.Uuid
+  diapo_id       String               @db.Uuid
+  participant_id String               @db.Uuid
+  niveau         niveau_comprehension
+  maj_le         DateTime             @default(now()) @db.Timestamptz(6)
+  diapos         diapos               @relation(fields: [diapo_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  participants   participants         @relation(fields: [participant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  sessions       sessions             @relation(fields: [session_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([session_id, diapo_id, participant_id])
+  @@index([session_id, diapo_id, niveau], map: "ix_meteo_diapo")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model modules {
+  id           String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  formation_id String     @db.Uuid
+  titre        String     @db.VarChar(200)
+  ordre        Int
+  diapos       diapos[]
+  formations   formations @relation(fields: [formation_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([formation_id, ordre])
+}
+
+model notes_participant {
+  participant_id String       @db.Uuid
+  diapo_id       String       @db.Uuid
+  texte          String
+  maj_le         DateTime     @default(now()) @db.Timestamptz(6)
+  diapos         diapos       @relation(fields: [diapo_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  participants   participants @relation(fields: [participant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([participant_id, diapo_id])
+}
+
+model participants {
+  id                  String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  session_id          String                @db.Uuid
+  nom                 String                @db.VarChar(120)
+  prenom              String?               @db.VarChar(120)
+  telephone           String?               @db.VarChar(30)
+  structure           String?               @db.VarChar(160)
+  jeton_hash          String                @unique @db.VarChar(128)
+  ajoute_manuellement Boolean               @default(false)
+  connecte_le         DateTime              @default(now()) @db.Timestamptz(6)
+  derniere_activite   DateTime              @default(now()) @db.Timestamptz(6)
+  meteo_comprehension meteo_comprehension[]
+  notes_participant   notes_participant[]
+  sessions            sessions              @relation(fields: [session_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  questions_salle     questions_salle[]
+  reponses            reponses[]
+  temoignages         temoignages?
+  votes_questions     votes_questions[]
+
+  @@index([session_id], map: "ix_participants_session")
+}
+
+model questions_salle {
+  id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  session_id      String            @db.Uuid
+  participant_id  String?           @db.Uuid
+  texte           String            @db.VarChar(500)
+  anonyme         Boolean           @default(true)
+  traitee         Boolean           @default(false)
+  traitee_le      DateTime?         @db.Timestamptz(6)
+  posee_le        DateTime          @default(now()) @db.Timestamptz(6)
+  participants    participants?     @relation(fields: [participant_id], references: [id], onUpdate: NoAction)
+  sessions        sessions          @relation(fields: [session_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  votes_questions votes_questions[]
+
+  @@index([session_id, traitee, posee_le], map: "ix_questions_session")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model reponses {
+  id                  String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  lancement_id        String              @db.Uuid
+  question_id         String              @db.Uuid
+  participant_id      String              @db.Uuid
+  choix_id            String?             @db.Uuid
+  texte_libre         String?             @db.VarChar(300)
+  valeur_echelle      Int?                @db.SmallInt
+  est_correcte        Boolean?
+  repondu_le          DateTime            @default(now()) @db.Timestamptz(6)
+  activite_choix      activite_choix?     @relation(fields: [choix_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  lancements_activite lancements_activite @relation(fields: [lancement_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  participants        participants        @relation(fields: [participant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  activite_questions  activite_questions  @relation(fields: [question_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([lancement_id, question_id, participant_id])
+  @@index([lancement_id, question_id], map: "ix_reponses_question")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model sessions {
+  id                  String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  formation_id        String                @db.Uuid
+  formateur_id        String                @db.Uuid
+  code_acces          String                @db.VarChar(6)
+  titre_groupe        String?               @db.VarChar(200)
+  lieu                String?               @db.VarChar(200)
+  date_prevue         DateTime?             @db.Timestamptz(6)
+  demarree_le         DateTime?             @db.Timestamptz(6)
+  terminee_le         DateTime?             @db.Timestamptz(6)
+  statut              statut_session        @default(planifiee)
+  diapo_courante_id   String?               @db.Uuid
+  seuil_alerte_perdu  Int                   @default(30) @db.SmallInt
+  max_participants    Int                   @default(60)
+  cree_le             DateTime              @default(now()) @db.Timestamptz(6)
+  maj_le              DateTime              @default(now()) @db.Timestamptz(6)
+  lancements_activite lancements_activite[]
+  meteo_comprehension meteo_comprehension[]
+  participants        participants[]
+  questions_salle     questions_salle[]
+  diapos              diapos?               @relation(fields: [diapo_courante_id], references: [id], onUpdate: NoAction)
+  utilisateurs        utilisateurs          @relation(fields: [formateur_id], references: [id], onUpdate: NoAction)
+  formations          formations            @relation(fields: [formation_id], references: [id], onUpdate: NoAction)
+  temoignages         temoignages[]
+
+  @@index([formation_id, date_prevue], map: "ix_sessions_formation")
+  @@index([code_acces], map: "ix_sessions_code")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model supports {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  formation_id      String            @db.Uuid
+  type              type_support
+  nom_fichier       String            @db.VarChar(255)
+  url_blob          String
+  taille_octets     BigInt?
+  statut_conversion statut_conversion @default(en_attente)
+  message_erreur    String?
+  nb_diapos         Int?
+  importe_par       String?           @db.Uuid
+  cree_le           DateTime          @default(now()) @db.Timestamptz(6)
+  converti_le       DateTime?         @db.Timestamptz(6)
+  diapos            diapos[]
+  formations        formations        @relation(fields: [formation_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  utilisateurs      utilisateurs?     @relation(fields: [importe_par], references: [id], onUpdate: NoAction)
+
+  @@index([formation_id], map: "ix_supports_formation")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model temoignages {
+  id                       String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  session_id               String            @db.Uuid
+  participant_id           String            @unique @db.Uuid
+  note_globale             Int               @db.SmallInt
+  note_contenu             Int?              @db.SmallInt
+  note_animation           Int?              @db.SmallInt
+  note_organisation        Int?              @db.SmallInt
+  ce_que_je_retiens        String?           @db.VarChar(1000)
+  ce_que_je_vais_appliquer String?           @db.VarChar(1000)
+  consentement_publication Boolean           @default(false)
+  afficher_nom             Boolean           @default(false)
+  statut_moderation        statut_moderation @default(a_valider)
+  mis_en_avant             Boolean           @default(false)
+  modere_par               String?           @db.Uuid
+  modere_le                DateTime?         @db.Timestamptz(6)
+  envoye_le                DateTime          @default(now()) @db.Timestamptz(6)
+  utilisateurs             utilisateurs?     @relation(fields: [modere_par], references: [id], onUpdate: NoAction)
+  participants             participants      @relation(fields: [participant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  sessions                 sessions          @relation(fields: [session_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([session_id, statut_moderation], map: "ix_temoignages_session")
+}
+
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model utilisateurs {
+  id                 String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nom                String           @db.VarChar(120)
+  email              String           @db.VarChar(255)
+  mot_de_passe_hash  String           @db.VarChar(255)
+  role               role_utilisateur @default(formateur)
+  actif              Boolean          @default(true)
+  derniere_connexion DateTime?        @db.Timestamptz(6)
+  cree_le            DateTime         @default(now()) @db.Timestamptz(6)
+  maj_le             DateTime         @default(now()) @db.Timestamptz(6)
+  activites          activites[]
+  formations         formations[]
+  sessions           sessions[]
+  supports           supports[]
+  temoignages        temoignages[]
+}
+
+model votes_questions {
+  question_id     String          @db.Uuid
+  participant_id  String          @db.Uuid
+  vote_le         DateTime        @default(now()) @db.Timestamptz(6)
+  participants    participants    @relation(fields: [participant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  questions_salle questions_salle @relation(fields: [question_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([question_id, participant_id])
+}
+
+enum niveau_comprehension {
+  compris
+  a_revoir
+  perdu
+}
+
+enum role_utilisateur {
+  admin
+  formateur
+}
+
+enum statut_conversion {
+  en_attente
+  en_cours
+  termine
+  erreur
+}
+
+enum statut_formation {
+  brouillon
+  publiee
+  archivee
+}
+
+enum statut_moderation {
+  a_valider
+  valide
+  masque
+}
+
+enum statut_session {
+  planifiee
+  en_cours
+  terminee
+  annulee
+}
+
+enum type_activite {
+  flash
+  vrai_faux
+  quiz
+  ouverte
+  auto_evaluation
+}
+
+enum type_diapo {
+  importee
+  creee
+}
+
+enum type_support {
+  pptx
+  pdf
+}

@@ -1,0 +1,11 @@
+# Ne jamais envoyer les secrets locaux : les variables sont configurées dans Vercel
+.env
+.env.*
+# Fichiers générés ou locaux
+node_modules
+.next
+*.tsbuildinfo
+*.pdf
+*.pptx
+# Scripts de mesure et d'administration (non nécessaires en production)
+scripts/bench-api.mts

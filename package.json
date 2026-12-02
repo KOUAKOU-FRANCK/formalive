@@ -1,0 +1,51 @@
+{
+  "name": "formalive",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "prisma generate && next build",
+    "start": "next start",
+    "lint": "eslint",
+    "postinstall": "prisma generate",
+    "db:schema": "prisma db execute --schema prisma/schema.prisma --file database/schema.sql",
+    "db:seed": "prisma db execute --schema prisma/schema.prisma --file database/seed.sql",
+    "db:pull": "prisma db pull && prisma generate",
+    "user:password": "node scripts/set-password.mjs",
+    "demo:maquette": "node scripts/demo-maquette.mjs",
+    "db:securite": "prisma db execute --schema prisma/schema.prisma --file prisma/supabase-securite.sql"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.15.0",
+    "@google/genai": "^3.6.1",
+    "@prisma/adapter-pg": "^6.19.3",
+    "@prisma/client": "^6.19.3",
+    "@supabase/supabase-js": "^2.120.0",
+    "bcryptjs": "^3.0.3",
+    "jose": "^6.2.18",
+    "jszip": "^3.10.2",
+    "nanoid": "^6.0.2",
+    "next": "16.4.6",
+    "pdf-lib": "^1.17.1",
+    "pptxgenjs": "^4.0.1",
+    "qrcode.react": "^4.2.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "sharp": "^0.35.6",
+    "swr": "^2.5.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "pg": "^8.23.1",
+    "playwright-core": "^1.65.2",
+    "prisma": "^6.19.3",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5"
+  }
+}

@@ -1,0 +1,12 @@
+À faire de votre côté : créer les mots de passe
+Les deux comptes du seed ont pour l'instant un mot de passe provisoire qui ne permet pas de se connecter. Dans votre propre terminal (pas dans le chat), lancez :
+
+cd D:\formation\formalive
+npm run user:password -- admin@formalive.app "VotreMotDePasse" "Votre nom" admin
+npm run user:password -- formateur@formalive.app "AutreMotDePasse"
+
+Il faut 8 caractères minimum. Vous pouvez aussi mettre votre propre email : le compte sera créé s'il n'existe pas. Les deux formations de démo appartiennent à formateur@formalive.app.
+
+Pour tester ensuite en local : npm run dev, puis http://localhost:3000/connexion.
+
+Prochaine étape : Vercel. Quand vous voulez, lancez ! npx vercel login dans le chat. Je lierai ensuite le projet et j'ajouterai les trois variables DATABASE_URL, DIRECT_URL et AUTH_SECRET dans Vercel, puis je déploierai. Avant ça, je vous demanderai confirmation, car le site sera alors en ligne.
